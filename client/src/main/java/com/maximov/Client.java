@@ -11,6 +11,7 @@ public class Client {
     private DataInputStream dataInputStream;
     private DataOutputStream dataOutputStream;
 
+
     public Client() {
         Scanner scanner = new Scanner(System.in);
         try {

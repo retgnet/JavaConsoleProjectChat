@@ -6,7 +6,6 @@ import java.net.Socket;
 import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
 
-
 public class Server {
     private int port;
     private List<ClientHandler> clients;
@@ -31,6 +30,7 @@ public class Server {
     public void subscribe(ClientHandler clientHandler) {
         clients.add(clientHandler);
     }
+
     public void unSubscribe(ClientHandler clientHandler) {
         clients.remove(clientHandler);
     }
@@ -41,11 +41,21 @@ public class Server {
         }
     }
 
-    public int getPort() {
-        return port;
+    public ClientHandler getClientByNick(String nick) {
+        for (ClientHandler client : clients) {
+            if (client.username.equals(nick)) {
+                return client;
+            }
+        }
+        return null;
     }
 
-    public void setPort(int port) {
-        this.port = port;
+    public boolean isNicknameExists(String nick) {
+        for (ClientHandler client : clients) {
+            if (client.username.equals(nick)) {
+                return true;
+            }
+        }
+        return false;
     }
 }
