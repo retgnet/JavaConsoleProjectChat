@@ -9,10 +9,12 @@ import java.util.concurrent.CopyOnWriteArrayList;
 public class Server {
     private int port;
     private List<ClientHandler> clients;
+    private AuthenticateProvider authenticateProvider;
 
     public Server(int port) {
         this.port = port;
         clients = new CopyOnWriteArrayList<>();
+        authenticateProvider = new InMemoryAuthenticateProvider(this);
     }
 
     public void start() {
@@ -20,7 +22,7 @@ public class Server {
             System.out.println("Сервер запустился на порту: " + port);
             while (true) {
                 Socket socket = serverSocket.accept();
-                subscribe(new ClientHandler(socket, this));
+                new ClientHandler(socket, this);
             }
         } catch (IOException e) {
             throw new RuntimeException(e);
@@ -35,10 +37,20 @@ public class Server {
         clients.remove(clientHandler);
     }
 
-    public void broadcastMessage(String message) {
+    public void broadcastMessage(String username, String message) {
         for (ClientHandler client : clients) {
-            client.sendMessage(message);
+            client.sendMessage(ConsoleColors.CYAN_BOLD + username + ": " + ConsoleColors.RESET + message);
         }
+    }
+
+    public boolean isUsernameBusy(String username) {
+        for (ClientHandler clientHandler : clients) {
+            if (clientHandler.getUsername().equals(username)) {
+                return true;
+            }
+
+        }
+        return false;
     }
 
     public ClientHandler getClientByNick(String nick) {
@@ -48,6 +60,10 @@ public class Server {
             }
         }
         return null;
+    }
+
+    public AuthenticateProvider getAuthenticateProvider() {
+        return authenticateProvider;
     }
 
     public boolean isNicknameExists(String nick) {

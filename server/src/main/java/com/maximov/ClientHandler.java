@@ -11,41 +11,70 @@ public class ClientHandler {
     private DataInputStream dataInputStream;
     private DataOutputStream dataOutputStream;
     String username;
-    private boolean isNicknameSet = false;
+    private boolean authenticated;
 
     public ClientHandler(Socket socket, Server server) throws IOException {
         this.socket = socket;
         this.server = server;
         this.dataInputStream = new DataInputStream(socket.getInputStream());
         this.dataOutputStream = new DataOutputStream(socket.getOutputStream());
-        username = "user" + socket.getPort();
 
         new Thread(() -> {
             System.out.println("Клиент подключился: " + socket.getPort());
-            sendMessage("Добро пожаловать! Введите ваш ник командой /nick [имя]");
             try {
                 while (true) {
+                    sendMessage("Перед началом использования необходимо выполнить вход: Формат ввода + " +
+                            ConsoleColors.GREEN_BOLD + " /auth login password" + ConsoleColors.RESET
+                            + ConsoleColors.GREEN_BOLD + " или зарегистрироваться /reg login password username"
+                            + ConsoleColors.RESET);
                     String message = dataInputStream.readUTF();
-
-                    if (!isNicknameSet) {
-                        if (message.startsWith("/nick")) {
-                            handleNicknameChange(message);
-                            continue;
-                        } else {
-                            sendMessage("Сначала установите ник командой /nick [имя]");
+                    if (message.startsWith("/")) {
+                        if (message.equals("/exit")) {
+                            sendMessage("/exitok");
+                            break;
+                        }
+                        if (message.startsWith("/auth ")) {
+                            String[] token = message.split(" ");
+                            if (token.length != 3) {
+                                sendMessage("Неверный формат команды /auth");
+                                continue;
+                            }
+                            if (server.getAuthenticateProvider()
+                                    .authenticate(this, token[1], token[2])) {
+                                authenticated = true;
+                                sendMessage("Вы подключились с ником " + username);
+                                break;
+                            }
                             continue;
                         }
+                        if (message.startsWith("/reg ")) {
+                            String[] token = message.split(" ");
+                            if (token.length != 4) {
+                                sendMessage("Неверный формат команды /reg");
+                                continue;
+                            }
+                            if (server.getAuthenticateProvider().register(this, token[1], token[2], token[3])) {
+                                authenticated = true;
+                                sendMessage("Вы подключились с ником " + username);
+                                break;
+                            }
+                        }
+
                     }
+
+                }
+
+                while (authenticated) {
+                    String message = dataInputStream.readUTF();
 
                     if (message.startsWith("/w") && !message.equals("/w")) {
                         handleWhisper(message);
-                    } else if (message.equals("/exit")) {
+                    }
+                    if (message.equals("/exit")) {
                         sendMessage("/exit ok");
                         break;
-                    } else if (message.startsWith("/nick")) {
-                        handleNicknameChange(message);
                     } else {
-                        server.broadcastMessage(username + ": " + message);
+                        server.broadcastMessage(username, message);
                     }
 
                 }
@@ -57,37 +86,9 @@ public class ClientHandler {
         }).start();
     }
 
-    private void handleNicknameChange(String message) {
-
-        String[] parts = message.split(" ", 2);
-
-        if (parts.length < 2) {
-            sendMessage("Неверный формат команды. Используйте: /nick [имя]");
-            return;
-        }
-
-        String newNick = parts[1].trim();
-
-        if (newNick.isEmpty()) {
-            sendMessage("Ник не может быть пустым");
-            return;
-        }
-
-        if (server.isNicknameExists(newNick)) {
-            sendMessage("Ник уже занят. Выберите другой");
-            return;
-        }
-
-        String oldUsername = username;
-        username = newNick;
-        isNicknameSet = true;
-
-        sendMessage("Ваш ник успешно изменен на: " + username);
-        server.broadcastMessage("** " + oldUsername + " сменил ник на " + username + " **");
-    }
 
     private void handleWhisper(String message) {
-        String[] parts = message.split(" ", 2);
+        String[] parts = message.split(" ", 3);
         if (parts.length < 2) {
             sendMessage("Неверный формат команды! Используйте: /w [ник] [сообщение]");
             return;
@@ -110,6 +111,13 @@ public class ClientHandler {
         }
     }
 
+    public String getUsername() {
+        return username;
+    }
+
+    public void setUsername(String username) {
+        this.username = username;
+    }
 
     public void disconnect() {
         System.out.println("Клиент отключился: " + socket.getPort());
