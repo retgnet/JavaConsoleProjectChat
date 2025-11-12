@@ -1,5 +1,6 @@
 package com.maximov;
 
+import java.io.Console;
 import java.io.DataInputStream;
 import java.io.DataOutputStream;
 import java.io.IOException;
@@ -26,13 +27,16 @@ public class Client {
                             if (message.startsWith("/exitok")) {
                                 break;
                             }
-                            if (message.startsWith("/authok ")) {
+                            if (message.startsWith("/authok")) {
                                 System.out.println("Удалось успешно войти в чат под именем пользователя " +
                                         message.split(" ")[1]);
                             }
                             if (message.startsWith("/regok ")) {
                                 System.out.println("Удалось успешно пройти регистрацию под ником " +
                                         message.split(" ")[1]);
+                            }
+                            if (message.startsWith("/admok")) {
+                                System.out.println("Удалось успешно войти как администратор " + message.split(" ")[1]);
                             }
 
                         } else {
@@ -41,7 +45,8 @@ public class Client {
 
                     }
                 } catch (IOException e) {
-                    throw new RuntimeException(e);
+                    //throw new RuntimeException(e);
+                    e.printStackTrace();
                 } finally {
                     disconnect();
                 }

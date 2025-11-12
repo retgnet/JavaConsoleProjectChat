@@ -5,6 +5,7 @@ import java.io.DataOutputStream;
 import java.io.IOException;
 import java.net.Socket;
 
+
 public class ClientHandler {
     private Socket socket;
     private Server server;
@@ -47,6 +48,22 @@ public class ClientHandler {
                             }
                             continue;
                         }
+
+                        if (message.startsWith("/authadm ")) {
+                            String[] token = message.split(" ");
+                            if (token.length != 3) {
+                                sendMessage("Неверный формат команды /authadm");
+                                continue;
+                            }
+                            if (server.getAuthenticateProvider()
+                                    .authenticateAdmin(this, token[1], token[2])) {
+                                authenticated = true;
+                                sendMessage("Вы подключились с ником " + username);
+                                break;
+                            }
+                            continue;
+                        }
+
                         if (message.startsWith("/reg ")) {
                             String[] token = message.split(" ");
                             if (token.length != 4) {
@@ -56,6 +73,18 @@ public class ClientHandler {
                             if (server.getAuthenticateProvider().register(this, token[1], token[2], token[3])) {
                                 authenticated = true;
                                 sendMessage("Вы подключились с ником " + username);
+                                break;
+                            }
+                        }
+                        if (message.startsWith("/adm ")) {
+                            String[] token = message.split(" ");
+                            if (token.length != 5) {
+                                sendMessage("Введите пароль администратора");
+                                continue;
+                            }
+                            if (server.getAuthenticateProvider().registerForAdmin(this, token[1], token[2], token[3], token[4])) {
+                                authenticated = true;
+                                sendMessage("Вы подключились как администратор с ником " + username);
                                 break;
                             }
                         }
@@ -71,11 +100,12 @@ public class ClientHandler {
                         handleWhisper(message);
                     }
                     if (message.equals("/exit")) {
-                        sendMessage("/exit ok");
+                        sendMessage("/exitok");
                         break;
-                    } else {
-                        server.broadcastMessage(username, message);
                     }
+
+                    boolean isAdmin = server.isAdmin(username);
+                    server.broadcastMessage(username, message, isAdmin);
 
                 }
             } catch (IOException e) {
